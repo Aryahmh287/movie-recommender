@@ -80,7 +80,9 @@ if not st.session_state.intro_played:
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         font-family: 'Arial Black', 'Impact', 'Segoe UI', sans-serif;
-        font-size: 4rem;
+        font-size: clamp(1.6rem, 6vw, 4rem);
+        width: 90vw;
+        word-wrap: break-word;
         font-weight: 900;
         text-transform: uppercase;
         text-align: center;
