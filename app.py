@@ -80,9 +80,7 @@ if not st.session_state.intro_played:
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         font-family: 'Arial Black', 'Impact', 'Segoe UI', sans-serif;
-        font-size: clamp(1.6rem, 6vw, 4rem);
-        width: 90vw;
-        word-wrap: break-word;
+        font-size: 4rem;
         font-weight: 900;
         text-transform: uppercase;
         text-align: center;
@@ -161,6 +159,7 @@ with st.sidebar.expander("🧠 How This AI Model Works"):
     - **Text Processing:** TF-IDF Vectorization (analyzes movie overview, genres & keywords)
     - **Similarity Metric:** Cosine Similarity (finds closest movie vectors)
     - **Architecture:** Streamlit UI + FastAPI Backend + TMDB Live API
+    - **Explainable AI:** Shows match percentage, shared plot keywords & live Indian OTT apps
     """)
 
    
@@ -170,6 +169,7 @@ with st.sidebar.expander("🧠 How This AI Model Works"):
 import os
 from dotenv import load_dotenv
 load_dotenv()
+
 
 def get_watch_providers(tmdb_id, country="IN"):
     try:
@@ -240,8 +240,6 @@ def api_get_json(path: str, params: dict | None = None):
         return r.json(), None
     except Exception as e:
         return None, f"Request failed: {e}"
-
-
 def poster_grid(cards, cols=6, key_prefix="grid"):
     if not cards:
         st.info("No movies to show.")
@@ -260,6 +258,8 @@ def poster_grid(cards, cols=6, key_prefix="grid"):
             tmdb_id = m.get("tmdb_id")
             title = m.get("title", "Untitled")
             poster = m.get("poster_url")
+            # Get TMDB rating (works whether key is 'vote_average' or 'rating')
+            rating = m.get("vote_average") or m.get("rating") or 0
 
             with colset[c]:
                 if poster:
@@ -271,9 +271,18 @@ def poster_grid(cards, cols=6, key_prefix="grid"):
                     if tmdb_id:
                         goto_details(tmdb_id)
 
+                # Show Title + TMDB Rating below each poster
+                rating_badge = f"⭐ {float(rating):.1f} / 10" if float(rating) > 0 else "⭐ N/A"
                 st.markdown(
-                    f"<div class='movie-title'>{title}</div>", unsafe_allow_html=True
+                    f"""
+                    <div class='movie-title'><b>{title}</b></div>
+                    <div style='color:#facc15; font-size:13px; font-weight:600; margin-top:2px;'>{rating_badge}</div>
+                    """,
+                    unsafe_allow_html=True,
                 )
+
+
+                
 
 
 def to_cards_from_tfidf_items(tfidf_items):
@@ -286,6 +295,8 @@ def to_cards_from_tfidf_items(tfidf_items):
                     "tmdb_id": tmdb["tmdb_id"],
                     "title": tmdb.get("title") or x.get("title") or "Untitled",
                     "poster_url": tmdb.get("poster_url"),
+                    "vote_average": tmdb.get("vote_average") or 0,
+                    "release_date": tmdb.get("release_date") or "",
                 }
             )
     return cards
@@ -364,12 +375,11 @@ def parse_tmdb_search_to_cards(data, keyword: str, limit: int = 24):
 
     # Cards = top N
     cards = [
-        {"tmdb_id": x["tmdb_id"], "title": x["title"], "poster_url": x["poster_url"]}
+        {"tmdb_id": x["tmdb_id"], "title": x["title"], "poster_url": x["poster_url"], "vote_average": x["rating"], "release_date": x["release_date"]}
         for x in final_list[:limit]
     ]
     return suggestions, cards
-
-
+ 
 # =============================
 # SIDEBAR (clean)
 # =============================
