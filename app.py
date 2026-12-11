@@ -17,8 +17,17 @@ st.set_page_config(
 st.markdown(
     """
 <style>
-.block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 1...
-.small-muted { margin: 0; color: #ffffff; }
+.block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 1400px; }
+.small-muted { margin: 0; color: #374151 !important; }
+.stMarkdown, .stMarkdown p { color: #111827 !important; }
+.card {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 16px;
+}
+.movie-title { color: #111827 !important;}
+button[kind="secondary"] { border-radius: 8px; }
 @media (max-width: 768px) {
     div[data-testid="stHorizontalBlock"] {
         flex-direction: row !important;
@@ -56,7 +65,80 @@ with st.sidebar.expander("🧠 How This AI Model Works"):
     - **Explainable AI:** Shows match percentage, shared plot keywords & live Indian OTT apps
     """)
 
-   
+st.sidebar.markdown("---")
+st.sidebar.markdown("### 🤖 AI Movie Assistant")
+st.sidebar.caption("Ask for a movie mood, genre, or similar film!")
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = [
+        {"role": "assistant", "content": "Hi! Ask me for a movie vibe (e.g., 'space thriller' or 'Inception')!"}
+    ]
+
+for msg in st.session_state.chat_history[-4:]:
+    with st.sidebar.chat_message(msg["role"]):
+        st.write(msg["content"])
+
+user_msg = st.sidebar.text_input("Ask the AI:", placeholder="e.g. mind-bending sci-fi", key="ai_chat_input")
+
+col1, col2 = st.sidebar.columns(2)
+with col1:
+    send_clicked = st.button("Send", use_container_width=True)
+with col2:
+    clear_clicked = st.button("Clear", use_container_width=True)
+
+if clear_clicked:
+    st.session_state.chat_history = [
+        {"role": "assistant", "content": "Chat cleared! Ask me for a movie vibe."}
+    ]
+    st.rerun()
+
+if send_clicked and user_msg.strip():
+    st.session_state.chat_history.append({"role": "user", "content": user_msg})
+    q = user_msg.lower().strip()
+
+    if any(w in q for w in ["how", "work", "model", "algorithm", "tfidf", "tf-idf", "cosine", "suggest", "recommend"]):
+        reply = (
+            "I use **Content-Based Filtering**! First, **TF-IDF Vectorization** converts movie plots, genres, "
+            "and keywords into numerical vectors. Then, **Cosine Similarity** measures the angle between vectors "
+            "to find and rank the closest matching movies."
+        )
+    else:
+        try:
+            import pickle
+            with open("df.pkl", "rb") as f:
+                movies_df = pickle.load(f)
+
+            search_term = "science fiction" if q in ["sci-fi", "scifi", "sci fi"] else q
+            search_cols = [c for c in ["genres", "tags", "overview", "title"] if c in movies_df.columns]
+            mask = movies_df[search_cols].astype(str).apply(
+                lambda col: col.str.lower().str.contains(search_term, na=False)
+            ).any(axis=1)
+
+            matches = movies_df[mask]["title"].dropna().unique()[:5].tolist()
+
+            if matches:
+                movie_list = "\n".join([f"- 🎬 **{m}**" for m in matches])
+                reply = f"Here are top **{user_msg.title()}** movies from my dataset:\n{movie_list}"
+            else:
+                reply = f"No movies found for **'{user_msg}'**. Try genres like **Action**, **Comedy**, **Horror**, **Thriller**, **Romance**, or **Sci-Fi**!"
+        except Exception as e:
+            reply = f"Could not read `df.pkl` ({e}). Make sure `df.pkl` is in the same folder as `app.py`."
+
+    st.session_state.chat_history.append({"role": "assistant", "content": reply})
+    st.rerun()
+st.markdown("""
+<style>
+section[data-testid="stSidebar"] * {
+    color: #111827 !important;
+}
+section[data-testid="stSidebar"] input {
+    color: #111827 !important;
+    background-color: #ffffff !important;
+}
+[data-testid="stAppViewContainer"] * {
+    color: #111827 !important;
+</style>
+""", unsafe_allow_html=True)   
 # =============================
 # STYLES (minimal modern)
 # =============================
@@ -170,7 +252,7 @@ def poster_grid(cards, cols=6, key_prefix="grid"):
                 st.markdown(
                     f"""
                     <div class='movie-title'><b>{title}</b></div>
-                    <div style='color:#facc15; font-size:13px; font-weight:600; margin-top:2px;'>{rating_badge}</div>
+                    <div style='color:#b45309 !important; font-size:13px; font-weight:600; margin-top:2px;'>{rating_badge}</div>
                     """,
                     unsafe_allow_html=True,
                 )
@@ -291,6 +373,48 @@ with st.sidebar:
     )
     grid_cols = st.slider("Grid columns", 4, 8, 6)
 
+    
+
+    user_prompt = st.chat_input("Ask AI Assistant...")
+
+    if user_prompt:
+        st.session_state.chat_history.append({"role": "user", "content": user_prompt})
+        q = user_prompt.lower()
+
+        if any(word in q for word in ["how", "work", "ai", "model", "algorithm", "tfidf", "about"]):
+            reply = (
+                "🧠 **How I Work:** Movie plots and metadata are converted to TF-IDF vectors, "
+                "and Cosine Similarity ranks the closest matches. Search a title to open its "
+                "details and receive TMDB-backed similar-movie recommendations."
+            )
+        else:
+            data, err = api_get_json("/tmdb/search", params={"query": user_prompt})
+            if err or not data:
+                reply = (
+                    "The search service is temporarily unavailable. Try a movie title or "
+                    "a phrase such as *space thriller* in the main search bar."
+                )
+            else:
+                _, cards = parse_tmdb_search_to_cards(data, user_prompt, limit=3)
+                if cards:
+                    lines = []
+                    for card in cards:
+                        year = (card.get("release_date") or "")[:4]
+                        title = card["title"]
+                        rating = card.get("vote_average") or 0
+                        suffix = f" ({year})" if year else ""
+                        rating_text = f" — ⭐ {float(rating):.1f}" if float(rating) > 0 else ""
+                        lines.append(f"🎬 **{title}{suffix}**{rating_text}")
+                    reply = "Here are useful matches:\n\n" + "\n\n".join(lines)
+                    reply += "\n\nOpen any result in the main search area for full details."
+                else:
+                    reply = (
+                        "I couldn't find a strong match. Try a specific title or a clearer vibe, "
+                        "such as *time travel sci-fi* or *funny superhero adventure*."
+                    )
+
+        st.session_state.chat_history.append({"role": "assistant", "content": reply})
+        st.rerun()
 # =============================
 # HEADER
 # =============================
@@ -384,12 +508,12 @@ elif st.session_state.view == "details":
     left, right = st.columns([1, 2.4], gap="large")
 
     with left:
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
+        
         if data.get("poster_url"):
             st.image(data["poster_url"], width="stretch")
         else:
             st.write("🖼️ No poster")
-        st.markdown("</div>", unsafe_allow_html=True)
+    
 
     with right:
         st.markdown("<div class='card'>", unsafe_allow_html=True)
