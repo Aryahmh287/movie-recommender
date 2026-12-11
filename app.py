@@ -1,7 +1,7 @@
 import requests
 import streamlit as st
 import time 
-
+import streamlit.components.v1 as components 
 # =============================
 # CONFIG
 # =============================
@@ -12,137 +12,31 @@ st.set_page_config(
     page_title="🎬 Movie Recommender", page_icon="🎬", layout="wide"
 )
 
-if "intro_played" not in st.session_state:
-  st.session_state.intro_played = False
 
-if not st.session_state.intro_played:
-  intro_placeholder = st.empty()
-
-  intro_css = """
-    <style>
-    @keyframes splashFade {
-        0% { opacity: 1; visibility: visible; }
-        82% { opacity: 1; visibility: visible; }
-        100% { opacity: 0; visibility: hidden; }
-    }
-    @keyframes netflixZoom {
-        0% { transform: scale(0.5); opacity: 0; letter-spacing: -1px; }
-        20% { transform: scale(1); opacity: 1; letter-spacing: 3px; }
-        70% { transform: scale(1.1); opacity: 1; letter-spacing: 6px; }
-        100% { transform: scale(7); opacity: 0; letter-spacing: 16px; }
-    }
-    @keyframes streakMove {
-        0% { transform: translateY(-100%) scaleY(0.5); opacity: 0; }
-        30% { opacity: 0.9; }
-        70% { opacity: 0.9; }
-        100% { transform: translateY(100%) scaleY(1.5); opacity: 0; }
-    }
-    .splash-screen {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background: radial-gradient(circle at center, #14081c 0%, #030305 100%);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        z-index: 999999;
-        overflow: hidden;
-        animation: splashFade 2.8s ease-in-out forwards;
-        pointer-events: none;
-    }
-    .streaks {
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        justify-content: space-evenly;
-        z-index: 1;
-    }
-    .streak {
-        width: 12px;
-        height: 120%;
-        filter: blur(8px);
-        animation: streakMove 2.4s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-    }
-    .s1 { background: linear-gradient(transparent, #ff0055, transparent); animation-delay: 0.1s; }
-    .s2 { background: linear-gradient(transparent, #00e5ff, transparent); animation-delay: 0.25s; width: 20px; }
-    .s3 { background: linear-gradient(transparent, #ffaa00, transparent); animation-delay: 0.05s; }
-    .s4 { background: linear-gradient(transparent, #b829ff, transparent); animation-delay: 0.3s; width: 25px; }
-    .s5 { background: linear-gradient(transparent, #00ff88, transparent); animation-delay: 0.15s; }
-
-    .splash-title {
-        position: relative;
-        z-index: 2;
-        background: linear-gradient(90deg, #ff0055, #ffcc00, #00f0ff, #ff0055);
-        background-size: 200% auto;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-family: 'Arial Black', 'Impact', 'Segoe UI', sans-serif;
-        font-size: 4rem;
-        font-weight: 900;
-        text-transform: uppercase;
-        text-align: center;
-        line-height: 1.1;
-        padding: 0 20px;
-        animation: netflixZoom 2.8s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-        filter: drop-shadow(0 0 30px rgba(255, 0, 85, 0.85));
-    }
-    </style>
-
-    <div class="splash-screen">
-        <div class="streaks">
-            <div class="streak s1"></div>
-            <div class="streak s2"></div>
-            <div class="streak s3"></div>
-            <div class="streak s4"></div>
-            <div class="streak s5"></div>
-        </div>
-        <div class="splash-title">AI BASED MOVIE<br>RECOMMENDER</div>
-    </div>
-
-    <script>
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc1 = ctx.createOscillator();
-            const osc2 = ctx.createOscillator();
-            const gain = ctx.createGain();
-
-            osc1.type = 'sine';
-            osc2.type = 'triangle';
-            osc1.frequency.setValueAtTime(110, ctx.currentTime);
-            osc1.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + 1.8);
-            osc2.frequency.setValueAtTime(165, ctx.currentTime);
-            osc2.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 1.8);
-
-            gain.gain.setValueAtTime(0.01, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.15);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2.4);
-
-            osc1.connect(gain);
-            osc2.connect(gain);
-            gain.connect(ctx.destination);
-
-            osc1.start();
-            osc2.start();
-            osc1.stop(ctx.currentTime + 2.5);
-            osc2.stop(ctx.currentTime + 2.5);
-        } catch(e) {}
-    </script>
-    """
-
-  intro_placeholder.markdown(intro_css, unsafe_allow_html=True)
-  time.sleep(2.8)
-  intro_placeholder.empty()
-  st.session_state.intro_played = True
 
 st.markdown(
     """
 <style>
-.block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 1400px; }
+.block-container { padding-top: 1rem; padding-bottom: 2rem; max-width: 1...
 .small-muted { margin: 0; color: #ffffff; }
+@media (max-width: 768px) {
+    div[data-testid="stHorizontalBlock"] {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
+        width: 47% !important;
+        flex: 0 0 47% !important;
+        min-width: 47% !important;
+    }
+    .movie-title {
+        font-size: 13px !important;
+        line-height: 1.2 !important;
+    }
+}
 </style>
+<div>
 <div>
     <h2 class="small-muted">🤖 AI BASED MOVIE RECOMMENDER</h2>
     <p style="margin:6px 0 0 0; color:#a5b4fc; font-size:14px;">
@@ -464,6 +358,7 @@ if st.session_state.view == "home":
 # VIEW: DETAILS
 # ==========================================================
 elif st.session_state.view == "details":
+    components.html("<script>window.parent.document.querySelector('section.main').scrollTo(0, 0);</script>", height=0)
     tmdb_id = st.session_state.selected_tmdb_id
     if not tmdb_id:
         st.warning("No movie selected.")
