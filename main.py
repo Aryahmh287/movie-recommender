@@ -1,5 +1,6 @@
 import os
 import pickle
+import sqlite3
 from typing import Optional, List, Dict, Any, Tuple
 
 import numpy as np
@@ -29,7 +30,32 @@ if not TMDB_API_KEY:
 # FASTAPI APP
 # =========================
 app = FastAPI(title="Movie Recommender API", version="3.0")
+# =========================
+# MOVIE RATING DATABASE
+# =========================
 
+DB_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "ratings.db"
+)
+
+def init_rating_db():
+    conn = sqlite3.connect(DB_PATH)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS ratings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tmdb_id INTEGER NOT NULL,
+            username TEXT NOT NULL,
+            rating INTEGER NOT NULL,
+            UNIQUE(tmdb_id, username)
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+init_rating_db()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # for local streamlit
@@ -474,3 +500,69 @@ async def search_bundle(
         tfidf_recommendations=tfidf_items,
         genre_recommendations=genre_recs,
     )
+# =========================
+# MOVIE RATINGS API
+# =========================
+
+class MovieRating(BaseModel):
+    tmdb_id: int
+    username: str
+    rating: int
+
+
+@app.post("/ratings")
+def save_rating(data: MovieRating):
+
+    if not data.username.strip():
+        raise HTTPException(400, "Username required")
+
+    if data.rating < 1 or data.rating > 5:
+        raise HTTPException(400, "Rating must be 1 to 5")
+
+    conn = sqlite3.connect(DB_PATH)
+
+    conn.execute("""
+        INSERT INTO ratings (tmdb_id, username, rating)
+        VALUES (?, ?, ?)
+        ON CONFLICT(tmdb_id, username)
+        DO UPDATE SET rating = excluded.rating
+    """, (
+        data.tmdb_id,
+        data.username.strip(),
+        data.rating
+    ))
+
+    conn.commit()
+
+    result = conn.execute("""
+        SELECT AVG(rating), COUNT(*)
+        FROM ratings
+        WHERE tmdb_id = ?
+    """, (data.tmdb_id,)).fetchone()
+
+    conn.close()
+
+    return {
+        "message": "Rating saved successfully",
+        "average_rating": round(result[0], 1),
+        "total_ratings": result[1]
+    }
+
+
+@app.get("/ratings/{tmdb_id}")
+def get_ratings(tmdb_id: int):
+
+    conn = sqlite3.connect(DB_PATH)
+
+    result = conn.execute("""
+        SELECT AVG(rating), COUNT(*)
+        FROM ratings
+        WHERE tmdb_id = ?
+    """, (tmdb_id,)).fetchone()
+
+    conn.close()
+
+    return {
+        "average_rating": round(result[0], 1) if result[0] else 0,
+        "total_ratings": result[1]
+    }
