@@ -316,46 +316,7 @@ with st.sidebar:
 
     
 
-    user_prompt = st.chat_input("Ask AI Assistant...")
-
-    if user_prompt:
-        st.session_state.chat_history.append({"role": "user", "content": user_prompt})
-        q = user_prompt.lower()
-
-        if any(word in q for word in ["how", "work", "ai", "model", "algorithm", "tfidf", "about"]):
-            reply = (
-                "🧠 **How I Work:** Movie plots and metadata are converted to TF-IDF vectors, "
-                "and Cosine Similarity ranks the closest matches. Search a title to open its "
-                "details and receive TMDB-backed similar-movie recommendations."
-            )
-        else:
-            data, err = api_get_json("/tmdb/search", params={"query": user_prompt})
-            if err or not data:
-                reply = (
-                    "The search service is temporarily unavailable. Try a movie title or "
-                    "a phrase such as *space thriller* in the main search bar."
-                )
-            else:
-                _, cards = parse_tmdb_search_to_cards(data, user_prompt, limit=3)
-                if cards:
-                    lines = []
-                    for card in cards:
-                        year = (card.get("release_date") or "")[:4]
-                        title = card["title"]
-                        rating = card.get("vote_average") or 0
-                        suffix = f" ({year})" if year else ""
-                        rating_text = f" — ⭐ {float(rating):.1f}" if float(rating) > 0 else ""
-                        lines.append(f"🎬 **{title}{suffix}**{rating_text}")
-                    reply = "Here are useful matches:\n\n" + "\n\n".join(lines)
-                    reply += "\n\nOpen any result in the main search area for full details."
-                else:
-                    reply = (
-                        "I couldn't find a strong match. Try a specific title or a clearer vibe, "
-                        "such as *time travel sci-fi* or *funny superhero adventure*."
-                    )
-
-        st.session_state.chat_history.append({"role": "assistant", "content": reply})
-        st.rerun()
+  
 # =============================
 # HEADER
 # =============================
