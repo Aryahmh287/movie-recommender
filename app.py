@@ -11,6 +11,7 @@ TMDB_IMG = "https://image.tmdb.org/t/p/w500"
 st.set_page_config(
     page_title="🎬 Movie Recommender", page_icon="🎬", layout="wide"
 )
+
 if "intro_shown" not in st.session_state:
     st.session_state.intro_shown = True
     splash = st.empty()
@@ -24,7 +25,6 @@ if "intro_shown" not in st.session_state:
             height: 100%;
             background: radial-gradient(circle at center, #161d31 0%, #090d16 100%);
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 999999;
@@ -39,11 +39,6 @@ if "intro_shown" not in st.session_state:
             color: #f8fafc;
             letter-spacing: 0.5px;
         }
-        .word-splash-sub {
-            font-size: 1rem;
-            color: #94a3b8;
-            margin-top: 10px;
-        }
         @keyframes splashExit {
             to {
                 opacity: 0;
@@ -53,14 +48,13 @@ if "intro_shown" not in st.session_state:
         </style>
         <div class="word-splash">
             <div class="word-splash-title">🎬 Movie Recommender</div>
-            <div class="word-splash-sub">AI-Powered Personalized Cinema</div>
         </div>
+        
         """,
         unsafe_allow_html=True,
     )
     time.sleep(1.5)
-    splash.empty()
-
+    splash.empty()  
 
 st.markdown(
     """
@@ -111,10 +105,8 @@ with st.sidebar.expander("🧠 How This AI Model Works"):
     - **Similarity Metric:** Cosine Similarity (finds closest movie vectors)
     - **Architecture:** Streamlit UI + FastAPI Backend + TMDB Live API
     - **Explainable AI:** Shows match percentage, shared plot keywords & live Indian OTT apps
-    """)
+    """)  
 
-
- 
 st.markdown("""
 <style>
 section[data-testid="stSidebar"] * {
@@ -134,7 +126,31 @@ section[data-testid="stSidebar"] input {
 import os
 from dotenv import load_dotenv
 load_dotenv()
+MOOD_TO_GENRES = {
+    "😊 Happy / Feel-Good": "35,10751,16",      # Comedy, Family, Animation
+    "😢 Sad / Emotional": "18,10749",           # Drama, Romance
+    "❤️ Romantic": "10749,35",                  # Romance, Comedy
+    "🗺️ Adventure / Thrilling": "12,28,878",    # Adventure, Action, Sci-Fi
+    "😱 Scary / Tense": "27,53,9648",           # Horror, Thriller, Mystery
+    "🧠 Mind-Bending": "878,9648,53",           # Sci-Fi, Mystery, Thriller
+    "😴 Chill / Relaxing": "99,10402,35"        # Documentary, Music, Comedy
+}
 
+def get_movies_by_mood(mood_label):
+    try:
+        api_key = st.secrets["TMDB_API_KEY"]
+    except Exception:
+        api_key = os.getenv("TMDB_API_KEY", "")
+    if not api_key:
+        return []
+    genre_ids = MOOD_TO_GENRES.get(mood_label, "35")
+    base_url = "https://" + "/3/discover/movie"
+    url= f"{base_url}?api_key={api_key}&with_genres={genre_ids}&sort_by=popularity.desc&vote_count.gte=100"
+    try:
+        response= requests.get(url, timeout=10).json()
+        return response.get("results", [])[:10]
+    except Exception:
+        return []
 
 def get_watch_providers(tmdb_id, country="IN"):
     try:
@@ -364,7 +380,7 @@ with st.sidebar:
 
     
 
-  
+ 
 # =============================
 # HEADER
 # =============================
@@ -384,7 +400,37 @@ if st.session_state.view == "home":
     )
 
     st.divider()
+    st.subheader("🎭 Find Movies by Your Mood")
 
+    col1, col2 = st.columns([2, 1])
+    with col1:
+        selected_mood = st.selectbox(
+            "How are you feeling right now?",
+            list(MOOD_TO_GENRES.keys()),
+            key="mood_selector"
+        )
+    with col2:
+        st.write("")
+        st.write("")
+        mood_btn = st.button("Recommend for Mood", width="stretch")
+
+    if mood_btn:
+        with st.spinner(f"Finding {selected_mood} movies..."):
+            mood_movies = get_movies_by_mood(selected_mood)
+            if mood_movies:
+                img_base = "https://" + "image.tmdb.org/t/p/w500"
+                placeholder_img = "https://" + "https://placeholder.com"
+                cols = st.columns(5)
+                for idx, movie in enumerate(mood_movies):
+                    with cols[idx % 5]:
+                        poster_path = movie.get("poster_path")
+                        poster_url = f"{img_base}{poster_path}" if poster_path else placeholder_img
+                        st.image(poster_url, width="stretch")
+                        st.caption(f"**{movie.get('title')}** ⭐ {movie.get('vote_average', 0):.1f}")
+            else:
+                st.warning("No movies found for this mood. Try another one!")
+
+    st.divider()
     # SEARCH MODE (Autocomplete + word-match results)
     if typed.strip():
         if len(typed.strip()) < 2:
