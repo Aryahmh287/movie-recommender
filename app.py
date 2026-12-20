@@ -65,67 +65,8 @@ with st.sidebar.expander("🧠 How This AI Model Works"):
     - **Explainable AI:** Shows match percentage, shared plot keywords & live Indian OTT apps
     """)
 
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 🤖 AI Movie Assistant")
-st.sidebar.caption("Ask for a movie mood, genre, or similar film!")
 
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = [
-        {"role": "assistant", "content": "Hi! Ask me for a movie vibe (e.g., 'space thriller' or 'Inception')!"}
-    ]
-
-for msg in st.session_state.chat_history[-4:]:
-    with st.sidebar.chat_message(msg["role"]):
-        st.write(msg["content"])
-
-user_msg = st.sidebar.text_input("Ask the AI:", placeholder="e.g. mind-bending sci-fi", key="ai_chat_input")
-
-col1, col2 = st.sidebar.columns(2)
-with col1:
-    send_clicked = st.button("Send", use_container_width=True)
-with col2:
-    clear_clicked = st.button("Clear", use_container_width=True)
-
-if clear_clicked:
-    st.session_state.chat_history = [
-        {"role": "assistant", "content": "Chat cleared! Ask me for a movie vibe."}
-    ]
-    st.rerun()
-
-if send_clicked and user_msg.strip():
-    st.session_state.chat_history.append({"role": "user", "content": user_msg})
-    q = user_msg.lower().strip()
-
-    if any(w in q for w in ["how", "work", "model", "algorithm", "tfidf", "tf-idf", "cosine", "suggest", "recommend"]):
-        reply = (
-            "I use **Content-Based Filtering**! First, **TF-IDF Vectorization** converts movie plots, genres, "
-            "and keywords into numerical vectors. Then, **Cosine Similarity** measures the angle between vectors "
-            "to find and rank the closest matching movies."
-        )
-    else:
-        try:
-            import pickle
-            with open("df.pkl", "rb") as f:
-                movies_df = pickle.load(f)
-
-            search_term = "science fiction" if q in ["sci-fi", "scifi", "sci fi"] else q
-            search_cols = [c for c in ["genres", "tags", "overview", "title"] if c in movies_df.columns]
-            mask = movies_df[search_cols].astype(str).apply(
-                lambda col: col.str.lower().str.contains(search_term, na=False)
-            ).any(axis=1)
-
-            matches = movies_df[mask]["title"].dropna().unique()[:5].tolist()
-
-            if matches:
-                movie_list = "\n".join([f"- 🎬 **{m}**" for m in matches])
-                reply = f"Here are top **{user_msg.title()}** movies from my dataset:\n{movie_list}"
-            else:
-                reply = f"No movies found for **'{user_msg}'**. Try genres like **Action**, **Comedy**, **Horror**, **Thriller**, **Romance**, or **Sci-Fi**!"
-        except Exception as e:
-            reply = f"Could not read `df.pkl` ({e}). Make sure `df.pkl` is in the same folder as `app.py`."
-
-    st.session_state.chat_history.append({"role": "assistant", "content": reply})
-    st.rerun()
+ 
 st.markdown("""
 <style>
 section[data-testid="stSidebar"] * {
