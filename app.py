@@ -11,7 +11,55 @@ TMDB_IMG = "https://image.tmdb.org/t/p/w500"
 st.set_page_config(
     page_title="🎬 Movie Recommender", page_icon="🎬", layout="wide"
 )
-
+if "intro_shown" not in st.session_state:
+    st.session_state.intro_shown = True
+    splash = st.empty()
+    splash.markdown(
+        """
+        <style>
+        .word-splash {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #161d31 0%, #090d16 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999999;
+            padding: 24px;
+            box-sizing: border-box;
+            text-align: center;
+            animation: splashExit 0.4s ease-in-out 1.1s forwards;
+        }
+        .word-splash-title {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: #f8fafc;
+            letter-spacing: 0.5px;
+        }
+        .word-splash-sub {
+            font-size: 1rem;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+        @keyframes splashExit {
+            to {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+        </style>
+        <div class="word-splash">
+            <div class="word-splash-title">🎬 Movie Recommender</div>
+            <div class="word-splash-sub">AI-Powered Personalized Cinema</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    time.sleep(1.5)
+    splash.empty()
 
 
 st.markdown(
